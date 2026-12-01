@@ -423,7 +423,8 @@ DESeq <- function(object, test=c("Wald","LRT"),
                                    full=full, reduced=reduced, quiet=quiet,
                                    minReplicatesForReplace=minReplicatesForReplace,
                                    modelMatrix=modelMatrix,
-                                   modelMatrixType=modelMatrixType)
+                                   modelMatrixType=modelMatrixType,
+                                   useT=useT, minmu=minmu)
   }
 
   # stash the package version (again, also in construction)
@@ -2502,7 +2503,8 @@ checkLRT <- function(full, reduced) {
 
 # bulky code separated from DESeq()
 refitWithoutOutliers <- function(object, test, betaPrior, full, reduced,
-                                 quiet, minReplicatesForReplace, modelMatrix, modelMatrixType) {
+                                 quiet, minReplicatesForReplace, modelMatrix,
+                                 modelMatrixType, useT=FALSE, minmu=0.5) {
   cooks <- assays(object)[["cooks"]]
   object <- replaceOutliers(object, minReplicates=minReplicatesForReplace)
 
@@ -2527,7 +2529,8 @@ refitWithoutOutliers <- function(object, test, betaPrior, full, reduced,
 
     # estimate gene-wise dispersion
     if (!quiet) message("estimating dispersions")
-    objectSub <- estimateDispersionsGeneEst(objectSub, quiet=quiet, modelMatrix=modelMatrix)
+    objectSub <- estimateDispersionsGeneEst(objectSub, quiet=quiet,
+                                            modelMatrix=modelMatrix, minmu=minmu)
     
     # need to redo fitted dispersion due to changes in base mean
     mcols(objectSub)$dispFit <- dispersionFunction(objectSub)(mcols(objectSub)$baseMean)
@@ -2546,9 +2549,11 @@ refitWithoutOutliers <- function(object, test, betaPrior, full, reduced,
       objectSub <- nbinomWaldTest(objectSub, betaPrior=betaPrior,
                                   betaPriorVar=betaPriorVar, quiet=quiet,
                                   modelMatrix=modelMatrix,
-                                  modelMatrixType=modelMatrixType)
+                                  modelMatrixType=modelMatrixType,
+                                  useT=useT, minmu=minmu)
     } else if (test == "LRT") {
-      objectSub <- nbinomLRT(objectSub, full=full, reduced=reduced, quiet=quiet)
+      objectSub <- nbinomLRT(objectSub, full=full, reduced=reduced,
+                             quiet=quiet, minmu=minmu)
     }
     
     idx <- match(names(mcols(objectSub)), names(mcols(object)))
