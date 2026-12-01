@@ -43,7 +43,12 @@ double log_posterior(double log_alpha, NumericMatrix::Row y, NumericMatrix::Row 
       w_diag = w_diag(find(wts > weightThreshold));
     }
     b = x.t() * (x.each_col() % w_diag);
-    cr_term = -0.5 * log(det(b));
+    double val;
+    if (arma::log_det_sympd(val, b)) {
+      cr_term = -0.5 * val;
+    } else {
+      cr_term = R_NaN;
+    }
   } else {
     cr_term = 0.0;
   }
@@ -82,8 +87,7 @@ double dlog_posterior(double log_alpha, NumericMatrix::Row y, NumericMatrix::Row
     }
     arma::mat b = x.t() * (x.each_col() % w_diag);
     arma::mat db = x.t() * (x.each_col() % dw_diag);
-    double ddetb = ( det(b) * trace(b.i() * db) );
-    cr_term = -0.5 * ddetb / det(b);
+    cr_term = -0.5 * trace(b.i() * db);
   } else {
     cr_term = 0.0;
   }
@@ -130,9 +134,7 @@ double d2log_posterior(double log_alpha, NumericMatrix::Row y, NumericMatrix::Ro
     arma::mat b_i = b.i();
     arma::mat db = x.t() * (x.each_col() % dw_diag);
     arma::mat d2b = x.t() * (x.each_col() % d2w_diag);
-    double ddetb = ( det(b) * trace(b_i * db) );
-    double d2detb = ( det(b) * (R_pow_di(trace(b_i * db), 2) - trace(b_i * db * b_i * db) + trace(b_i * d2b)) );
-    cr_term = 0.5 * R_pow_di(ddetb/det(b), 2) - 0.5 * d2detb / det(b);
+    cr_term = 0.5 * trace(b_i * db * b_i * db) - 0.5 * trace(b_i * d2b);
   } else {
     cr_term = 0.0;
   }
