@@ -400,6 +400,10 @@ Reference: https://doi.org/10.1093/bioinformatics/bty895")
     }
     if (apeAdapt) {
       mle <- log(2) * cbind(res$log2FoldChange, res$lfcSE)
+      invalidSE <- !is.na(mle[,2]) & (!is.finite(mle[,2]) | mle[,2] <= 0)
+      if (any(invalidSE)) {
+        mle[invalidSE, ] <- NA_real_
+      }
     } else {
       mle <- NULL
     }
